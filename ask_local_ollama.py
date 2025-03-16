@@ -10,13 +10,8 @@ from openai import OpenAI
 ollama_via_openai = OpenAI(base_url='http://localhost:11434/v1', api_key='ollama')
 ollama_model = "llama3.2"
 
-# Questions
-
-# Quick
-myquestion = "Give me a list of 5 words that have 15 letters please."
-
-# Longer
-#myquestion = "Describe some of the business applications of Generative AI"
+# Ask for user input
+myquestion = input("Enter your question: ")
 
 # Create message payload
 messages = [
@@ -24,7 +19,7 @@ messages = [
 ]
 
 # Print the response
-print("Asking:", myquestion, "\nIt can take a few minutes to respond: BE PATIENT...\n")
+print("Asking:", myquestion, "\nThis is a LOCAL request to self-hosted LLM - it can take a few minutes to respond: BE PATIENT...\n")
 
 # Make the API call using the client library
 response = ollama_via_openai.chat.completions.create(
