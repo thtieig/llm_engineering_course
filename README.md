@@ -9,6 +9,7 @@ This repository serves as a practical reference for developers looking to implem
 ## Contents
 - [`ask_question_http-requests.py`](./ask_question_http-requests.py): Script that demonstrates how to make HTTP requests to the IONOS API to interact with Llama 3.3 70B model for text generation.
 - [`ask_question_openAI-mod.py`](./ask_question_openAI-mod.py): Script that demonstrates how to use OpenAI Python module with the IONOS API to interact with Llama 3.3 70B model for text generation.
+- [`ask_local_ollama.py`](./ask_local_ollama.py): Similar to the previous scripts, but it uses a local installation of [Ollama](https://ollama.com/) with model Llama 3.2 to answer questions.  
 - [`summarise_website.py`](./summarise_website.py): Script that fetches webpage content, extracts text, and uses the Llama 3.3 70B model to generate a concise summary. Supports command-line usage and works in both terminal and Jupyter environments.
 - [`build_brochure.py`](./build_brochure.py): Script that fetches website content, identifies relevant company-related links (e.g., About, Careers), and generates a structured brochure in markdown format using the Llama 3.3 70B model. Ideal for marketing, documentation, or reference materials.
 - *[More scripts will be added as they are developed]*
