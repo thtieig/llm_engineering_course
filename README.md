@@ -1,72 +1,61 @@
-# AI Scripts Repository
+# LLM Engineering Course Repository
 
-A collection of practical scripts for working with various AI models and APIs. This repository contains examples of how to interact with different generative AI services, process data, and build AI-powered applications.
+This repository contains code and scripts developed as part of my journey through the "LLM Engineering: Master AI and Large Language Models" course on Udemy: [https://www.udemy.com/course/llm-engineering-master-ai-and-large-language-models](https://www.udemy.com/course/llm-engineering-master-ai-and-large-language-models).
 
-## Overview
+**Important Note:** This repository is for educational purposes only. The code and scripts are intended to demonstrate concepts and techniques learned during the course. Some code may be directly from the course materials, generated using AI tools, or adapted from other publicly available resources.
 
-This repository serves as a practical reference for developers looking to implement AI capabilities in their projects. Each script demonstrates a specific use case or interaction pattern with AI services.
+## Repository Structure
 
-## Contents
-- [`ask_question_http-requests.py`](./ask_question_http-requests.py): Script that demonstrates how to make HTTP requests to the IONOS API to interact with Llama 3.3 70B model for text generation.
-- [`ask_question_openAI-mod.py`](./ask_question_openAI-mod.py): Script that demonstrates how to use OpenAI Python module with the IONOS API to interact with Llama 3.3 70B model for text generation.
-- [`ask_local_ollama.py`](./ask_local_ollama.py): Similar to the previous scripts, but it uses a local installation of [Ollama](https://ollama.com/) with model Llama 3.2 to answer questions.  
-- [`summarise_website.py`](./summarise_website.py): Script that fetches webpage content, extracts text, and uses the Llama 3.3 70B model to generate a concise summary. Supports command-line usage and works in both terminal and Jupyter environments.
-- [`build_brochure.py`](./build_brochure.py): Script that fetches website content, identifies relevant company-related links (e.g., About, Careers), and generates a structured brochure in markdown format using the Llama 3.3 70B model. Ideal for marketing, documentation, or reference materials.
-- [`ask_question.py`](./ask_question.py): A versatile script that allows users to ask questions to either IONOS's Llama 3.3 70B model (default) or a locally installed Ollama running Llama 3.2 (with `--local` flag). Features include interactive user input for questions and real-time streaming of model responses. Just run `python ask_question.py` or `python ask_question.py --local` to use.
-- *[More scripts will be added as they are developed]*
+This repository is organized by week, corresponding to the modules of the Udemy course. Each week's directory contains the scripts and related materials developed during that module.
 
-## Requirements
+-   **week1/**: Initial scripts for interacting with LLMs via HTTP requests, OpenAI module, and local Ollama setup.
+-   **week2/**: [To be added]
+-   **week3/**: [To be added]
+-   ...
+-   **week8/**: [To be added]
 
-Most scripts will require Python 3.7+ and various dependencies. Each script typically includes its required packages at the top of the file as imports. Common dependencies include:
+## Getting Started
 
-- requests
-- python-dotenv
-- beautifulsoup4
-- other AI-specific libraries
+1.  Clone this repository:
 
-## Setup
+    ```bash
+    git clone [https://thtieig@bitbucket.org/thtieig/llm_engineering_course.git](https://thtieig@bitbucket.org/thtieig/llm_engineering_course.git)
+    cd llm_engineering_course
+    ```
 
-1. Clone this repository:
-   ```
-   git clone https://thtieig@bitbucket.org/thtieig/llm_engineering_course.git
-   cd llm_engineering_course
-   ```
+2.  (Optional but recommended) Create a virtual environment:
 
-2. (Optional but recommended) Create a virtual environment to keep dependencies isolated:
-   ```
-   python -m venv .venv
-   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-   ```
+    ```bash
+    python -m venv .venv
+    source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+    ```
 
-3. Install dependencies:
-   ```
-   pip install -r requirements.txt
-   ```
+3.  Install dependencies (if applicable):
 
-4. Set up environment variables:
-   - Create a `.env` file in the root directory
-   - Add your API keys and other configuration variables as needed
-   - Example:
-     ```
-     IONOS_API_KEY=your_api_key_here
-     ```
+    ```bash
+    pip install -r week1/requirements.txt # or the week you want to run
+    ```
 
-## Usage
+4.  Set up environment variables (if applicable):
 
-Each script is standalone and can be run directly from the command line:
+    -   Create a `.env` file in the root directory.
+    -   Add your API keys and other configuration variables.
+    -   Example:
 
-```
-python script_name.py
-```
+        ```
+        IONOS_API_KEY=your_api_key_here
+        ```
 
-Refer to the comments within each script for specific usage instructions and customization options.
+5.  Navigate to the week's directory and run the desired script:
 
-## Adding New Scripts
+    ```bash
+    cd week1
+    python ask_question.py
+    ```
 
-When adding new scripts to this repository:
-1. Add a brief description to the Contents section of this README
-2. Include detailed comments in the script itself
-3. Update requirements.txt if new dependencies are needed
+## Contributing
+
+As this is a personal learning repository, direct contributions are not expected. However, feel free to use the code and adapt it for your own projects.
 
 ## License
 
@@ -91,8 +80,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-

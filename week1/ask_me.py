@@ -49,7 +49,7 @@ if use_local:
     # Answer with OLLAMA
     print ("Asking OLLAMA - Model", ollama_model, ":\n", 
            myquestion, 
-           "\This is a LOCAL request to self-hosted LLM - it can take a few minutes to respond: BE PATIENT...\n"
+           "\nThis is a LOCAL request to self-hosted LLM - it can take a few minutes to respond: BE PATIENT...\n"
            )
     response = ollama_via_openai.chat.completions.create(
         model=ollama_model,
