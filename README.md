@@ -8,12 +8,6 @@ This repository contains code and scripts developed as part of my journey throug
 
 This repository is organized by week, corresponding to the modules of the Udemy course. Each week's directory contains the scripts and related materials developed during that module.
 
--   **week1/**: Initial scripts for interacting with LLMs via HTTP requests, OpenAI module, and local Ollama setup.
--   **week2/**: [To be added]
--   **week3/**: [To be added]
--   ...
--   **week8/**: [To be added]
-
 ## Getting Started
 
 1.  Clone this repository:
