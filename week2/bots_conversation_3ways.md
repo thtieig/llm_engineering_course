@@ -111,6 +111,7 @@ if len(bot3_messages) >= len(bot2_messages):
 ```
 
 The structure is similar to Bot1's, with roles reversed:
+
 - Bot1's messages are "user" messages from Bot2's perspective
 - Bot2's own messages are "assistant" messages
 - Mediator messages are "user" messages with a prefix
@@ -141,6 +142,7 @@ bot3_conversation.append({"role": "user", "content": f"[Polite Bot says]: {bot2_
 ```
 
 The mediator's perspective is different:
+
 - Both Bot1 and Bot2 messages are treated as "user" messages (with prefixes)
 - The mediator's own messages are "assistant" messages
 - We use `min(len(bot1_messages)-1, len(bot2_messages)-1)` to ensure we don't go out of bounds
@@ -160,17 +162,18 @@ This calls the local Ollama API, prints the response, and adds it to Bot3's mess
 ### 1. Perspective Shifting with Three Bots
 
 From each bot's perspective:
+
 - **Bot1**: 
-  - Its own messages are "assistant"
-  - Bot2's and Bot3's messages are both "user" (Bot3's have a "[Mediator says]:" prefix)
+    - Its own messages are "assistant"
+    - Bot2's and Bot3's messages are both "user" (Bot3's have a "[Mediator says]:" prefix)
 
 - **Bot2**: 
-  - Its own messages are "assistant"
-  - Bot1's and Bot3's messages are both "user" (Bot3's have a "[Mediator says]:" prefix)
+    - Its own messages are "assistant"
+    - Bot1's and Bot3's messages are both "user" (Bot3's have a "[Mediator says]:" prefix)
 
 - **Bot3 (Mediator)**: 
-  - Its own messages are "assistant"
-  - Bot1's and Bot2's messages are both "user" (with "[Argumentative Bot says]:" and "[Polite Bot says]:" prefixes)
+    - Its own messages are "assistant"
+    - Bot1's and Bot2's messages are both "user" (with "[Argumentative Bot says]:" and "[Polite Bot says]:" prefixes)
 
 ### 2. Message Prefixing for Role Distinction
 
@@ -317,25 +320,30 @@ And the pattern continues for all remaining iterations...
 The addition of a mediator bot introduces several key differences compared to the 2-bot conversation:
 
 1. **Message Routing**:
+
    - In the 2-bot scenario, each message went directly to the other bot
    - With 3 bots, messages must be properly routed and attributed to maintain context
 
 2. **Role Prefixing**:
+
    - The mediator's messages are prefixed with "[Mediator says]:" when sent to Bot1 and Bot2
    - Bot1 and Bot2 messages are prefixed with "[Argumentative Bot says]:" and "[Polite Bot says]:" when sent to Bot3
    - This helps each bot understand who is speaking since the OpenAI format only has "user" and "assistant" roles
 
 3. **Conversation Flow**:
+
    - The mediator receives messages from both bots before responding
    - The mediator's response is then included in the context for both bots' next turns
    - This creates a more complex, triangular conversation pattern instead of a back-and-forth exchange
 
 4. **Message Ordering**:
+
    - Each bot sees a slightly different version of the conversation based on its perspective
    - The mediator sees both Bot1 and Bot2 messages as "user" messages
    - Bot1 and Bot2 see both the other bot's messages and the mediator's messages as "user" messages
 
 5. **Conversation History Logic**:
+
    - The code uses conditional checks like `if idx < len(bot3_messages)` to ensure we don't try to access mediator messages that don't exist yet
    - The `min(len(bot1_messages)-1, len(bot2_messages)-1)` calculation ensures we process only existing message pairs
 
