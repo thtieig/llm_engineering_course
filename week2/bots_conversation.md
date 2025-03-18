@@ -2,10 +2,11 @@
 
 ## Overview
 The code simulates a conversation between two AI models using OpenAI-compatible APIs:
-- **Bot1**: Argumentative, using the IONOS API (Llama-3.3-70B-Instruct)
-- **Bot2**: Polite, using the Google API (gemini-2.0-flash)
 
-This standard OpenAI structure is used to reflect a longer conversation history:  
+- **Bot1**: Argumentative, using the IONOS API (Llama-3.3-70B-Instruct)  
+- **Bot2**: Polite, using the Google API (gemini-2.0-flash)  
+
+This standard OpenAI structure is used to reflect a longer conversation history:
 
 ```json
 [
