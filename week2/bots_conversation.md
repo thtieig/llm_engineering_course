@@ -32,9 +32,9 @@ Let's walk through the conversation loop step by step.
 ## Initial Setup
 Before entering the loop:
 
-- Both bots have a starting message: 
-  - Bot1: *"Hi there"*
-  - Bot2: *"Hi"*
+- Both bots have a starting message:  
+    - **Bot1**: *"Hi there"*  
+    - **Bot2**: *"Hi"*  
 
 - These are printed to show the conversation's beginning
 
@@ -67,8 +67,8 @@ This code:
 - Creates an empty list `bot1_conversation`
 - Zips together Bot1's messages (except the most recent one) with Bot2's messages
 - For each pair:
-  - Adds Bot1's message as an "assistant" message (Bot1's previous response)
-  - Adds Bot2's message as a "user" message (from Bot1's perspective)
+    - Adds Bot1's message as an "assistant" message (Bot1's previous response)
+    - Adds Bot2's message as a "user" message (from Bot1's perspective)
 - Finally adds Bot2's most recent message as a "user" message
 
 
@@ -101,8 +101,8 @@ This code:
 - Creates an empty list `bot2_conversation`
 - Zips together Bot1's messages (except the most recent one) with Bot2's messages
 - For each pair:
-  - Adds Bot1's message as a "user" message (from Bot2's perspective)
-  - Adds Bot2's message as an "assistant" message (Bot2's previous response)
+    - Adds Bot1's message as a "user" message (from Bot2's perspective)
+    - Adds Bot2's message as an "assistant" message (Bot2's previous response)
 - Finally adds Bot1's most recent message as a "user" message
 
 #### 4. Calling Bot2 to Generate Response
