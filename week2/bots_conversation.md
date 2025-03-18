@@ -18,9 +18,9 @@ This structure can be used to reflect a longer conversation history:
 > Highlights information that users should take into account, even when skimming.
 >
 > The OpenAI chat format uses a specific convention:  
-> - **"system"** - Instructions that define the AI's behavior (appears only once at the beginning)  
-> - **"user"** - Messages that come FROM others TO the AI model  
-> - **"assistant"** - Messages that are FROM the AI model itself (its own previous responses)  
+> - **"system"**: Instructions that define the AI's behavior (appears only once at the beginning)  
+> - **"user"**: Messages that come FROM others TO the AI model  
+> - **"assistant"**: Messages that are FROM the AI model itself (its own previous responses)  
 >
 > And we can use this approach to engage in a longer interaction with history.
 
