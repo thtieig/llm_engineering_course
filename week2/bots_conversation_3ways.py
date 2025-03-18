@@ -3,22 +3,6 @@
 A script to simulate a conversation between three AI models using OpenAI-compatible APIs.
 One model is configured to be argumentative, one is polite and agreeable,
 and the third acts as a mediator between them.
-
-This structure can be used to reflect a longer conversation history:
-
-[
-    {"role": "system", "content": "system message here"},
-    {"role": "user", "content": "first user prompt here"},
-    {"role": "assistant", "content": "the assistant's response"},
-    {"role": "user", "content": "the new user prompt"},
-]
-
-The OpenAI chat format uses a specific convention:
-> "system" - Instructions that define the AI's behavior (appears only once at the beginning)
-> "user" - Messages that come FROM others TO the AI model
-> "assistant" - Messages that are FROM the AI model itself (its own previous responses)
-
-And we can use this approach to engage in a longer interaction with history.
 """
 import os
 import sys
