@@ -98,6 +98,7 @@ bot2_conversation.append({"role": "user", "content": bot1_messages[-1]})
 ```
 
 This code:
+
 - Creates an empty list `bot2_conversation`
 - Zips together Bot1's messages (except the most recent one) with Bot2's messages
 - For each pair:
