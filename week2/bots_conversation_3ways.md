@@ -145,7 +145,7 @@ The mediator's perspective is different:
 
 - Both Bot1 and Bot2 messages are treated as "user" messages (with prefixes)
 - The mediator's own messages are "assistant" messages
-- We use `min(len(bot1_messages)-1, len(bot2_messages)-1)` to ensure we don't go out of bounds
+- We use `min(len(bot1_messages)-1, len(bot2_messages)-1)` to ensure we don't go out of bounds. Both Bot1 and Bot2's message lists might have different lengths at certain points in the conversation and this calculation ensures the loop only processes message pairs that exist in both bots' history, preventing index errors if one bot has more messages than the other.  
 - Finally, we add the most recent messages from both bots
 
 #### 6. Calling Bot3 to Generate Response
