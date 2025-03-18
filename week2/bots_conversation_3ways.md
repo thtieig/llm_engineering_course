@@ -8,6 +8,7 @@ This script simulates a conversation between three AI models using OpenAI-compat
 - **Bot3**: Mediator, using local Ollama (llama3.2)
 
 Each bot has a distinct personality defined by its system message:
+
 1. Bot1 is argumentative and challenges everything
 2. Bot2 is polite and seeks agreement
 3. Bot3 acts as a mediator to help find common ground
