@@ -31,9 +31,11 @@ Let's walk through the conversation loop step by step.
 
 ## Initial Setup
 Before entering the loop:
+
 - Both bots have a starting message: 
   - Bot1: "Hi there"
   - Bot2: "Hi"
+
 - These are printed to show the conversation's beginning
 
 ## Loop Structure
