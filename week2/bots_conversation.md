@@ -33,8 +33,8 @@ Let's walk through the conversation loop step by step.
 Before entering the loop:
 
 - Both bots have a starting message: 
-  - Bot1: "Hi there"
-  - Bot2: "Hi"
+  - Bot1: *"Hi there"*
+  - Bot2: *"Hi"*
 
 - These are printed to show the conversation's beginning
 
@@ -62,13 +62,15 @@ for b1, b2 in zip(bot1_messages[:-1], bot2_messages):
 bot1_conversation.append({"role": "user", "content": bot2_messages[-1]})
 ```
 
-This code:
+This code:  
+
 - Creates an empty list `bot1_conversation`
 - Zips together Bot1's messages (except the most recent one) with Bot2's messages
 - For each pair:
   - Adds Bot1's message as an "assistant" message (Bot1's previous response)
   - Adds Bot2's message as a "user" message (from Bot1's perspective)
 - Finally adds Bot2's most recent message as a "user" message
+
 
 #### 2. Calling Bot1 to Generate Response
 ```python
@@ -78,9 +80,11 @@ bot1_messages.append(bot1_next)
 ```
 
 This code:
+
 - Calls the IONOS API with Bot1's personality and conversation history
 - Prints the response
 - Appends the new response to Bot1's message history
+
 
 ### BOT2'S TURN
 
@@ -109,22 +113,27 @@ bot2_messages.append(bot2_next)
 ```
 
 This code:
+
 - Calls the Google API with Bot2's personality and conversation history
 - Prints the response
 - Appends the new response to Bot2's message history
 
+
 ## Key Points to Understand
 
 ### 1. Perspective Shifting
+
 - From Bot1's perspective, its own messages are "assistant" and Bot2's are "user"
 - From Bot2's perspective, its own messages are "assistant" and Bot1's are "user"
 
 ### 2. Message History Growth
+
 - Each iteration adds one new message to each bot's history list
 - The conversation histories (`bot1_conversation` and `bot2_conversation`) are rebuilt each time
 
 ### 3. Message Format
-- The final messages sent to APIs always have this structure:
+
+- The final messages sent to APIs always have this structure:   
   - First: `{"role": "system", "content": bot_system}` (personality)
   - Then: Alternating "assistant" and "user" messages representing the conversation
 
