@@ -1,8 +1,6 @@
 #!/usr/bin/env python
 import os
-import requests
 import sys
-import io
 from typing import List, Dict, Any, Union
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -12,13 +10,10 @@ import docx
 import PyPDF2
 import json
 import csv
-import xml.etree.ElementTree as ET
 from openpyxl import load_workbook
 from zipfile import ZipFile
 import chardet
 import logging
-import tempfile
-import secrets
 import bleach
 
 # Set up logging
@@ -122,29 +117,71 @@ def process_file(file) -> str:
             content = f"File type: {file_extension[1:].upper()} file\n\n{file_bytes.decode(encoding)}"
 
         elif file_extension == '.docx':
-            doc = docx.Document(temp_file_path)
-            content = '\n'.join([para.text for para in doc.paragraphs])
-            content = f"File type: Word Document\n\n{content}"
+            try:
+                doc = docx.Document(temp_file_path)
+                
+                # Extract paragraphs
+                paragraphs = [para.text for para in doc.paragraphs if para.text.strip()]
+                
+                # Extract tables
+                tables = []
+                for table in doc.tables:
+                    table_data = []
+                    for row in table.rows:
+                        row_data = [cell.text for cell in row.cells]
+                        table_data.append(" | ".join(row_data))
+                    tables.append("\n".join(table_data))
+                
+                content = "File type: Word Document\n\n"
+                content += "PARAGRAPHS:\n" + "\n".join(paragraphs)
+                if tables:
+                    content += "\n\nTABLES:\n" + "\n\n".join(tables)
+            except Exception as e:
+                logging.error(f"Error processing DOCX file: {str(e)}", exc_info=True)
+                content = f"File type: Word Document\n\nError processing DOCX content: {str(e)}"
 
         elif file_extension == '.pdf':
-            with open(temp_file_path, "rb") as f:
-                pdf_reader = PyPDF2.PdfReader(f)
-                content = '\n\n'.join([page.extract_text() for page in pdf_reader.pages if page.extract_text()])
-            content = f"File type: PDF Document\n\n{content}"
+            try:
+                with open(temp_file_path, "rb") as f:
+                    pdf_reader = PyPDF2.PdfReader(f)
+                    content = '\n\n'.join([page.extract_text() for page in pdf_reader.pages if page.extract_text()])
+                content = f"File type: PDF Document\n\n{content}"
+            except Exception as e:
+                logging.error(f"Error processing PDF file: {str(e)}", exc_info=True)
+                content = f"File type: PDF Document\n\nError processing PDF content: {str(e)}"
 
         elif file_extension == '.csv':
-            with open(temp_file_path, "rb") as f:
-                file_bytes = f.read()
-            encoding = detect_encoding(file_bytes)
-            csv_content = file_bytes.decode(encoding)
-            csv_reader = csv.reader(csv_content.splitlines())
-            rows = list(csv_reader)
-            content = '\n'.join([','.join(row) for row in rows])
-            content = f"File type: CSV\n\n{content}"
+            try:
+                with open(temp_file_path, "rb") as f:
+                    file_bytes = f.read()
+                encoding = detect_encoding(file_bytes)
+                csv_content = file_bytes.decode(encoding)
+                csv_reader = csv.reader(csv_content.splitlines())
+                rows = list(csv_reader)
+                content = '\n'.join([','.join(row) for row in rows])
+                content = f"File type: CSV\n\n{content}"
+            except Exception as e:
+                logging.error(f"Error processing CSV file: {str(e)}", exc_info=True)
+                content = f"File type: CSV\n\nError processing CSV content: {str(e)}"
 
         elif file_extension in ['.xlsx', '.xls']:
-            df = pd.read_excel(temp_file_path)
-            content = f"File type: Excel Spreadsheet\n\n{df.to_string()}"
+            try:
+                # Try pandas read_excel first
+                df = pd.read_excel(temp_file_path)
+                content = f"File type: Excel Spreadsheet\n\n{df.to_string()}"
+                
+                # If the file has multiple sheets, also try openpyxl
+                try:
+                    workbook = load_workbook(temp_file_path, read_only=True)
+                    if len(workbook.sheetnames) > 1:
+                        content += "\n\nAdditional sheets found:\n"
+                        content += ", ".join(workbook.sheetnames)
+                except Exception:
+                    pass  # If openpyxl fails, just use the pandas content
+                    
+            except Exception as e:
+                logging.error(f"Error processing Excel file: {str(e)}", exc_info=True)
+                content = f"File type: Excel Spreadsheet\n\nError processing Excel content: {str(e)}"
 
         elif file_extension == '.xml':
             with open(temp_file_path, "rb") as f:
@@ -172,7 +209,7 @@ def process_file(file) -> str:
 
         return content
     except Exception as e:
-        logging.error(f"Error processing file: {str(e)}")
+        logging.error(f"Error processing file: {str(e)}", exc_info=True)
         return f"An error occurred while processing the file: {str(e)}. Please check the file format and try again."
 
 def select_stream_model(provider: str, model: str) -> dict:
@@ -212,6 +249,15 @@ def stream_question(provider: str, model: str, persona: str, history: List[Dict[
         Updated chat history with the AI's response
     """
     try:
+        # Validate inputs
+        if not model:
+            error_message = "Error: No model selected. Please select a model before submitting."
+            error_history = history.copy() if history else []
+            error_history.append({"role": "user", "content": prompt})
+            error_history.append({"role": "assistant", "content": error_message})
+            yield error_history
+            return
+            
         # Get the AI provider and model
         ai_provider = select_stream_model(provider, model)
         client = ai_provider["client"]
@@ -243,6 +289,7 @@ def stream_question(provider: str, model: str, persona: str, history: List[Dict[
                 if file_content:
                     file_content = f"\n\nFile Content:\n{file_content}"
             except Exception as e:
+                logging.error(f"Error processing file in stream_question: {str(e)}", exc_info=True)
                 file_content = f"\n\nError processing file: {str(e)}"
 
         # Create the complete user message with file content
@@ -285,7 +332,7 @@ def stream_question(provider: str, model: str, persona: str, history: List[Dict[
             yield current_history
 
     except Exception as e:
-        logging.error(f"Error streaming response: {str(e)}")
+        logging.error(f"Error streaming response: {str(e)}", exc_info=True)
         error_history = history.copy() if history else []
         error_history.append({"role": "user", "content": prompt})
         error_history.append({"role": "assistant", "content": f"Error: {str(e)}"})
@@ -304,12 +351,12 @@ def create_ui():
                     value="IONOS"
                 )
                 
-                # Initialize model selection as hidden
+                # Initialize model selection with default provider options
                 model_selection = gr.Radio(
-                    [],
+                    ionos_model_options,  # Initialize with default provider options
                     label="Select Model", 
-                    value="",
-                    visible=False
+                    value=ionos_model,    # Set default value
+                    visible=True
                 )
                 
                 persona_selection = gr.Radio(
@@ -345,7 +392,7 @@ def create_ui():
             elif provider == "OLLAMA":
                 return gr.update(choices=ollama_model_options, value=ollama_model, visible=True)
             else:
-                return gr.update(choices=[], value="", visible=False)
+                return gr.update(choices=ionos_model_options, value=ionos_model, visible=True)  # Default fallback
 
         provider_selection.change(
             update_model,
@@ -371,6 +418,14 @@ def create_ui():
             if not message.strip():
                 yield history, ""
                 return
+            
+            # Validate model selection
+            if not model:
+                error_history = history.copy() if history else []
+                error_history.append({"role": "user", "content": message})
+                error_history.append({"role": "assistant", "content": "Error: Please select a model before submitting."})
+                yield error_history, ""
+                return
                 
             chat_history = history if history else []
             stream = stream_question(provider, model, persona, chat_history, message, file)
@@ -378,6 +433,13 @@ def create_ui():
                 yield new_history, ""
 
         submit_button.click(
+            respond,
+            [provider_selection, model_selection, persona_selection, chatbot, message, file_input],
+            [chatbot, message]
+        )
+        
+        # Alternative submit methods
+        message.submit(
             respond,
             [provider_selection, model_selection, persona_selection, chatbot, message, file_input],
             [chatbot, message]
@@ -393,4 +455,5 @@ def create_ui():
 
 if __name__ == "__main__":
     app = create_ui()
-    app.launch(debug=True)
+    #app.launch(debug=True, share=True) # Uncomment this if you want to expose the script to internet
+    app.launch(debug=True) # Uncomment this if you are running your script only locally
