@@ -37,7 +37,8 @@ ionos_client = OpenAI(
     api_key=ionos_api_key,
     base_url="https://openai.inference.de-txl.ionos.com/v1"
 )
-ionos_model = "meta-llama/Llama-3.3-70B-Instruct"
+ionos_model_options = ["meta-llama/Llama-3.3-70B-Instruct", "meta-llama/CodeLlama-13b-Instruct-hf", "mistralai/Mistral-7B-Instruct-v0.3"]
+ionos_model = ionos_model_options[0]
 
 # Configure Google GenAI client (OpenAI Compatible version)
 google_api_key = os.getenv('GOOGLE_API_KEY')
@@ -49,14 +50,16 @@ google_client = OpenAI(
     api_key=google_api_key,
     base_url="https://generativelanguage.googleapis.com/v1beta/openai/"
 )
-google_model = "gemini-2.0-flash"
+google_model_options = ["gemini-2.0-flash-lite", "gemini-2.0-flash", "gemini-1.5-flash"]
+google_model = google_model_options[0]
 
 # Configure Ollama client
 ollama_client = OpenAI(
     base_url='http://localhost:11434/v1',
     api_key='ollama'
 )
-ollama_model = "llama3.2"
+ollama_model_options = ["llama3.2", "deepseek-r1", "starcoder2"]
+ollama_model = ollama_model_options[0]
 
 # Define system messages for different personas
 default_system_message = "You are a helpful assistant."
@@ -71,13 +74,6 @@ Prioritize simple solutions and explain errors in simple terms, relating to Bash
 * Provide clean, well-documented, and Pythonic code solutions.
 * Break down complex debugging into manageable steps.
 * Suggest improvements proactively to prevent future errors.
-
-**When responding to code:**
-
-1. Identify the error.
-2. Explain the error in simple terms.
-3. Provide corrected code.
-4. Explain corrected code line by line if requested.
 """
 
 healthy_chef_system_message = """
@@ -179,32 +175,34 @@ def process_file(file) -> str:
         logging.error(f"Error processing file: {str(e)}")
         return f"An error occurred while processing the file: {str(e)}. Please check the file format and try again."
 
-def select_stream_model(model: str) -> dict:
+def select_stream_model(provider: str, model: str) -> dict:
     """
     Returns the AI provider client and model based on the given model name.
     
     Args:
-        model: The name of the model provider to use
+        provider: The name of the provider to use
+        model: The name of the model to use
         
     Returns:
         dict: A dictionary containing the client and model name
     """
-    if model == "IONOS":
-        result = {"client": ionos_client, "model": ionos_model}
-    elif model == "GOOGLE":
-        result = {"client": google_client, "model": google_model}    
-    elif model == "OLLAMA":
-        result = {"client": ollama_client, "model": ollama_model}
+    if provider == "IONOS":
+        result = {"client": ionos_client, "model": model}
+    elif provider == "GOOGLE":
+        result = {"client": google_client, "model": model}    
+    elif provider == "OLLAMA":
+        result = {"client": ollama_client, "model": model}
     else:
-        raise ValueError(f"Unknown model provider: {model}")
+        raise ValueError(f"Unknown model provider: {provider}")
     return result
 
-def stream_question(model: str, persona: str, history: List[Dict[str, str]], prompt: str, file) -> str:
+def stream_question(provider: str, model: str, persona: str, history: List[Dict[str, str]], prompt: str, file) -> str:
     """
     Streams the response from the AI model.
     
     Args:
-        model: The name of the model provider to use
+        provider: The name of the provider to use
+        model: The name of the model to use
         persona: The persona to use for the system message
         history: The chat history in 'messages' format
         prompt: The current user prompt
@@ -215,7 +213,7 @@ def stream_question(model: str, persona: str, history: List[Dict[str, str]], pro
     """
     try:
         # Get the AI provider and model
-        ai_provider = select_stream_model(model)
+        ai_provider = select_stream_model(provider, model)
         client = ai_provider["client"]
         model_name = ai_provider["model"]
 
@@ -300,10 +298,18 @@ def create_ui():
         
         with gr.Row():
             with gr.Column(scale=1):
-                model_selection = gr.Radio(
+                provider_selection = gr.Radio(
                     ["IONOS", "GOOGLE", "OLLAMA"], 
-                    label="AI Provider", 
+                    label="Select Provider",
                     value="IONOS"
+                )
+                
+                # Initialize model selection as hidden
+                model_selection = gr.Radio(
+                    [],
+                    label="Select Model", 
+                    value="",
+                    visible=False
                 )
                 
                 persona_selection = gr.Radio(
@@ -319,7 +325,7 @@ def create_ui():
                 chatbot = gr.Chatbot(
                     label="Chatbot", 
                     height=500, 
-                    type='messages'  # Using the 'messages' format
+                    type='messages'
                 )
                 
                 message = gr.Textbox(
@@ -330,12 +336,30 @@ def create_ui():
                 
                 submit_button = gr.Button("Submit", variant="primary")
 
-        def respond(model, persona, history, message, file):
+        # Update model selection based on provider
+        def update_model(provider):
+            if provider == "IONOS":
+                return gr.update(choices=ionos_model_options, value=ionos_model, visible=True)
+            elif provider == "GOOGLE":
+                return gr.update(choices=google_model_options, value=google_model, visible=True)
+            elif provider == "OLLAMA":
+                return gr.update(choices=ollama_model_options, value=ollama_model, visible=True)
+            else:
+                return gr.update(choices=[], value="", visible=False)
+
+        provider_selection.change(
+            update_model,
+            inputs=provider_selection,
+            outputs=model_selection
+        )
+
+        def respond(provider, model, persona, history, message, file):
             """
             Process user input and generate AI response.
             
             Args:
-                model: The selected model provider
+                provider: The selected provider
+                model: The selected model
                 persona: The selected AI persona
                 history: The current chat history
                 message: The user's input message
@@ -344,29 +368,18 @@ def create_ui():
             Yields:
                 Updated chat history and cleared message input
             """
-            if not message.strip():  # Check if message is empty or just whitespace
+            if not message.strip():
                 yield history, ""
                 return
                 
-            # Convert history if it's None
             chat_history = history if history else []
-            
-            # Process the user's message and generate a response
-            stream = stream_question(model, persona, chat_history, message, file)
-            
+            stream = stream_question(provider, model, persona, chat_history, message, file)
             for new_history in stream:
-                yield new_history, ""  # Update chatbot and clear message input
-
-        # Connect UI components to function
-        message.submit(
-            respond,
-            [model_selection, persona_selection, chatbot, message, file_input],
-            [chatbot, message]
-        )
+                yield new_history, ""
 
         submit_button.click(
             respond,
-            [model_selection, persona_selection, chatbot, message, file_input],
+            [provider_selection, model_selection, persona_selection, chatbot, message, file_input],
             [chatbot, message]
         )
 
@@ -380,4 +393,4 @@ def create_ui():
 
 if __name__ == "__main__":
     app = create_ui()
-    app.launch(debug=True)  # Enable debug mode for more detailed error messages
+    app.launch(debug=True)
