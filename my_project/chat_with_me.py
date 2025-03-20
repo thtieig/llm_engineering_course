@@ -339,49 +339,232 @@ def stream_question(provider: str, model: str, persona: str, history: List[Dict[
         yield error_history
 
 def create_ui():
-    """Creates and returns the Gradio UI."""
-    with gr.Blocks() as view:
-        gr.Markdown("# AI Chatbot with File Processing Capabilities")
+    """Creates and returns the Gradio UI with a modern, clean layout."""
+    
+    # Custom CSS for modern styling
+    custom_css = """
+    /* Global styling */
+    :root {
+        --primary-color: #2563eb;
+        --secondary-color: #4b5563;
+        --background-color: #f8fafc;
+        --card-background: #ffffff;
+        --text-color: #1e293b;
+        --border-color: #e2e8f0;
+        --border-radius: 0.5rem;
+        --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+    
+    body {
+        background-color: var(--background-color);
+        color: var(--text-color);
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        margin: 0;
+        padding: 0;
+    }
+    
+    /* Container styling */
+    .container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+    }
+    
+    /* Header styling */
+    .header {
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+    
+    .header h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--primary-color);
+        margin-bottom: 0.5rem;
+    }
+    
+    /* Main card styling */
+    .card {
+        background-color: var(--card-background);
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    /* Chat area styling */
+    .chat-container {
+        border-radius: var(--border-radius);
+        background-color: var(--card-background);
+        height: 500px !important;
+        min-height: 500px !important;
+        overflow-y: auto;
+        margin-bottom: 1rem;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border-color);
+    }
+    
+    /* Input area styling */
+    .input-area {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .input-container {
+        display: flex;
+        flex-direction: column;  /* Changed to column */
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+    
+    .input-container .textbox {
+        flex: 1;
+    }
+    
+    /* Controls styling */
+    .settings-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+    
+    .settings-header h3 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+    
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    
+    .control-group {
+        flex: 1;
+        min-width: 200px;
+    }
+    
+    /* Button styling */
+    .button-container {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .container {
+            padding: 1rem;
+        }
         
-        with gr.Row():
-            with gr.Column(scale=1):
-                provider_selection = gr.Radio(
-                    ["IONOS", "GOOGLE", "OLLAMA"], 
-                    label="Select Provider",
-                    value="IONOS"
-                )
-                
-                # Initialize model selection with default provider options
-                model_selection = gr.Radio(
-                    ionos_model_options,  # Initialize with default provider options
-                    label="Select Model", 
-                    value=ionos_model,    # Set default value
-                    visible=True
-                )
-                
-                persona_selection = gr.Radio(
-                    ["Default", "Python Guru", "Healthy Chef"],
-                    label="AI Persona",
-                    value="Default"
-                )
-                
-                file_input = gr.File(label="Upload File (Optional)")
-                clear_button = gr.Button("Clear Conversation")
-
-            with gr.Column(scale=2):
+        .controls {
+            flex-direction: column;
+        }
+    }
+    
+    /* Chatbot message styling */
+    [data-testid="chatbot"] {
+        min-height: 500px !important;
+        height: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+    }
+    
+    .message {
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.75rem;
+        border-radius: 0.5rem;
+    }
+    
+    .user {
+        background-color: #e0f2fe;
+        align-self: flex-end;
+    }
+    
+    .bot {
+        background-color: #f1f5f9;
+        align-self: flex-start;
+    }
+    
+    /* Dropdown styling */
+    select {
+        width: 100%;
+        padding: 0.5rem;
+        border-radius: 0.375rem;
+        border: 1px solid var(--border-color);
+        background-color: white;
+        
+    }
+    .rainbow-title {
+        background: linear-gradient(to right, #ff0000, #ffa500, #ffff00, #008000, #0000ff, #4b0082, #ee82ee, #ff69b4, #ff00ff, #800080);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-size: 3rem;
+    }
+    """
+    
+    with gr.Blocks(css=custom_css) as view:
+        with gr.Column(elem_classes="container"):
+            # Header
+            with gr.Column(elem_classes="header"):
+                gr.Markdown("<span class='rainbow-title'>AI Chatbot</span>")
+                gr.Markdown("Interact with AI models using multiple providers")
+            
+            # Main chat area
+            with gr.Column(elem_classes="card"):
+                # Chat display
                 chatbot = gr.Chatbot(
-                    label="Chatbot", 
-                    height=500, 
+                    elem_id="chatbot",
+                    container=True,
+                    height=500,
+                    elem_classes="chat-container",
                     type='messages'
                 )
                 
-                message = gr.Textbox(
-                    label="Your message:", 
-                    lines=2, 
-                    placeholder="Type your message here..."
-                )
-                
-                submit_button = gr.Button("Submit", variant="primary")
+                # Message input and send button
+                with gr.Column(elem_classes="input-area"): # Changed to column
+                    message = gr.Textbox(
+                        placeholder="Type your message here...",
+                        lines=2,
+                        elem_classes="textbox",
+                        label=""
+                    )
+                    submit_button = gr.Button("Send", variant="primary")
+            
+            # Settings and controls card
+            with gr.Accordion("Settings", open=False):
+                with gr.Column(elem_classes="card"):
+                    with gr.Row(elem_classes="settings-header"):
+                        gr.Markdown("### AI Model Settings")
+                        clear_button = gr.Button("Clear Conversation", variant="secondary", size="sm")
+                    
+                    with gr.Row(elem_classes="controls"):
+                        with gr.Column(elem_classes="control-group"):
+                            provider_selection = gr.Radio(
+                                ["IONOS", "GOOGLE", "OLLAMA"], 
+                                label="Provider",
+                                value="IONOS"
+                            )
+                        
+                        with gr.Column(elem_classes="control-group"):
+                            model_selection = gr.Radio(
+                                ionos_model_options,
+                                label="Model", 
+                                value=ionos_model
+                            )
+                        
+                        with gr.Column(elem_classes="control-group"):
+                            persona_selection = gr.Radio(
+                                ["Default", "Python Guru", "Healthy Chef"],
+                                label="AI Persona",
+                                value="Default"
+                            )
+                    
+                    gr.Markdown("### File Upload")
+                    file_input = gr.File(label="Upload a file to process with your query (optional)")
 
         # Update model selection based on provider
         def update_model(provider):
@@ -392,7 +575,7 @@ def create_ui():
             elif provider == "OLLAMA":
                 return gr.update(choices=ollama_model_options, value=ollama_model, visible=True)
             else:
-                return gr.update(choices=ionos_model_options, value=ionos_model, visible=True)  # Default fallback
+                return gr.update(choices=ionos_model_options, value=ionos_model, visible=True)
 
         provider_selection.change(
             update_model,
@@ -401,20 +584,7 @@ def create_ui():
         )
 
         def respond(provider, model, persona, history, message, file):
-            """
-            Process user input and generate AI response.
-            
-            Args:
-                provider: The selected provider
-                model: The selected model
-                persona: The selected AI persona
-                history: The current chat history
-                message: The user's input message
-                file: Optional uploaded file
-                
-            Yields:
-                Updated chat history and cleared message input
-            """
+            """Process user input and generate AI response."""
             if not message.strip():
                 yield history, ""
                 return
@@ -455,5 +625,6 @@ def create_ui():
 
 if __name__ == "__main__":
     app = create_ui()
+    #app.launch(debug=True, server_name="0.0.0.0", server_port=7860)
     #app.launch(debug=True, share=True) # Uncomment this if you want to expose the script to internet
     app.launch(debug=True) # Uncomment this if you are running your script only locally
