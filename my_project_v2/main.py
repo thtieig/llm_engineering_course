@@ -16,6 +16,9 @@ import chardet
 import logging
 import bleach
 import yaml
+import threading
+import signal
+
 
 # Set up logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -204,7 +207,7 @@ def select_stream_model(provider: str, model: str, config: dict) -> dict:
         raise ValueError(f"Unknown model provider: {provider}")
     return {"client": client, "model": model}
 
-def stream_question(provider: str, model: str, persona: str, history: List[Dict[str, str]], prompt: str, files: List, config: dict) -> str:
+def stream_question(provider: str, model: str, persona: str, history: List[Dict[str, str]], prompt: str, files: List, config: dict, stop_event: threading.Event) -> str:
     """Streams the response from the AI model."""
     try:
         if not model:
@@ -254,6 +257,11 @@ def stream_question(provider: str, model: str, persona: str, history: List[Dict[
         assistant_message = {"role": "assistant", "content": ""}
 
         for chunk in stream:
+            # Check if the stop flag is set
+            if stop_event.is_set():
+                logging.info("Stream interrupted by user.")
+                break  # Exit the loop
+
             content = chunk.choices[0].delta.content or ""
             full_response += content
 
@@ -277,7 +285,7 @@ def stream_question(provider: str, model: str, persona: str, history: List[Dict[
 
 def create_ui():
     """Creates and returns the Gradio UI with a modern, clean layout."""
-
+    
     # Custom CSS for modern styling
     custom_css = """
     /* Global styling */
@@ -444,6 +452,9 @@ def create_ui():
     """
 
     with gr.Blocks(css=custom_css) as view:
+        # Create a shared stop event using threading.Event
+        stop_event = threading.Event()
+
         with gr.Column(elem_classes="container"):
             # Header
             with gr.Column(elem_classes="header"):
@@ -462,7 +473,7 @@ def create_ui():
                 )
 
                 # Message input and send button
-                with gr.Column(elem_classes="input-area"): # Changed to column
+                with gr.Column(elem_classes="input-area"):
                     message = gr.Textbox(
                         placeholder="Type your message here...",
                         lines=2,
@@ -470,7 +481,9 @@ def create_ui():
                         label=""
                     )
                     file_input = gr.Files(label="Upload a file to process with your query (optional)")
-                    submit_button = gr.Button("Send", variant="primary")
+                    with gr.Row():
+                        submit_button = gr.Button("Send", variant="primary")
+                        interrupt_button = gr.Button("Interrupt", variant="stop")
 
             # Settings and controls card
             with gr.Accordion("Settings", open=False):
@@ -517,21 +530,29 @@ def create_ui():
         def respond(provider, model, persona, history, message, files):
             """Process user input and generate AI response."""
             if not message.strip():
-                yield history, ""
-                return
+                return history, ""
 
             if not model:
                 error_history = history.copy() if history else []
                 error_history.append({"role": "user", "content": message})
                 error_history.append({"role": "assistant", "content": "Error: Please select a model before submitting."})
-                yield error_history, ""
-                return
+                return error_history, ""
 
+            # Clear the stop event before starting a new stream
+            stop_event.clear()
+            
             chat_history = history if history else []
-            stream = stream_question(provider, model, persona, chat_history, message, files, config)
+            stream = stream_question(provider, model, persona, chat_history, message, files, config, stop_event)
+            
             for new_history in stream:
                 yield new_history, ""
 
+        def interrupt():
+            """Interrupt the ongoing stream by setting the stop event."""
+            stop_event.set()
+            return
+
+        # Connect the UI elements to their handlers
         submit_button.click(
             respond,
             [provider_selection, model_selection, persona_selection, chatbot, message, file_input],
@@ -543,6 +564,9 @@ def create_ui():
             [provider_selection, model_selection, persona_selection, chatbot, message, file_input],
             [chatbot, message]
         )
+        
+        # Connect the interrupt button - no inputs or outputs needed
+        interrupt_button.click(interrupt, [], [], queue=False)
 
         def clear_conversation():
             """Clear the chat history and file input."""
@@ -557,17 +581,3 @@ if __name__ == "__main__":
     #app.launch(debug=True, server_name="0.0.0.0", server_port=7860)
     #app.launch(debug=True, share=True) # Uncomment this if you want to expose the script to internet
     app.launch(debug=True) # Uncomment this if you are running your script only locally
-
-
-
-
-
-
-
-
-
-
-if __name__ == "__main__":
-    app = create_ui()
-    if app:
-        app.launch(debug=True)
