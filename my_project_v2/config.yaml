@@ -7,8 +7,8 @@ providers:
   GOOGLE:
     api_key_env: GOOGLE_API_KEY
     base_url: "https://generativelanguage.googleapis.com/v1beta/openai/"
-    models: ["gemini-2.0-flash-lite", "gemini-2.0-flash", "gemini-1.5-flash"]
-    default_model: "gemini-2.0-flash-lite"
+    models: ["gemini-2.5-pro-exp-03-25", "gemini-2.0-flash-lite", "gemini-2.0-flash", "gemini-1.5-flash"]
+    default_model: "gemini-2.5-pro-exp-03-25"
   OLLAMA:
     api_key: "ollama"  # Not really an API key, but for consistency
     base_url: "http://localhost:11434/v1"
