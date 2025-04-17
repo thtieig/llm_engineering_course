@@ -33,10 +33,10 @@ db_name = "ionos_products_vector_db"
 model_name = "BAAI/bge-large-en-v1.5"
 endpoint = "https://openai.inference.de-txl.ionos.com/v1/embeddings"
 api_token = os.getenv('IONOS_API_KEY')
-chunk_size = 1000
-chunk_overlap = 200
-batch_size = 150
-delay_between_batches = 0.1
+chunk_size = 1000      # Keep global - used for TextSplitter
+chunk_overlap = 200   # Keep global - used for TextSplitter
+batch_size = 150        # Keep global for easy tuning, but pass it to the class/function
+delay_between_batches = 0.1 # Keep global for easy tuning, but pass it to the class/function
 
 # Load all Markdown files from the docs folder
 def load_documents():
@@ -63,10 +63,11 @@ def add_metadata(doc, doc_type):
 
 # Custom async embedding class using IONOS endpoint
 class IONOSEmbeddings(Embeddings):
-    def __init__(self, api_token: str, model_name: str, delay_between_batches: float = 1.0):
+    def __init__(self, api_token: str, model_name: str, batch_size: int, delay_between_batches: float = 1.0):
         self.api_token = api_token
         self.model_name = model_name
         self.endpoint = endpoint
+        self.batch_size = batch_size
         self.delay = delay_between_batches
 
     async def _embed_batch(self, batch: List[str], client: httpx.AsyncClient) -> List[List[float]]:
@@ -87,8 +88,8 @@ class IONOSEmbeddings(Embeddings):
         async def run_batches():
             async with httpx.AsyncClient(timeout=60.0) as client:
                 results = []
-                for i in range(0, len(texts), batch_size):
-                    batch = texts[i:i + batch_size]
+                for i in range(0, len(texts), self.batch_size):
+                    batch = texts[i:i + self.batch_size]
                     try:
                         embeddings = await self._embed_batch(batch, client)
                         results.extend(embeddings)
@@ -129,7 +130,12 @@ print(f"✔️ Using {len(valid_chunks)} valid chunks (skipped {skipped_count})"
 
 
 # Step 3: Embed and store in Chroma (with progress bar)
-embeddings = IONOSEmbeddings(api_token, model_name, delay_between_batches=delay_between_batches)
+embeddings = IONOSEmbeddings(
+    api_token,
+    model_name,
+    batch_size=batch_size,
+    delay_between_batches=delay_between_batches
+)
 
 texts = [chunk.page_content for chunk in valid_chunks]
 metadatas = [chunk.metadata for chunk in valid_chunks]
@@ -138,28 +144,31 @@ metadatas = [chunk.metadata for chunk in valid_chunks]
 print("🔄 Embedding chunks...")
 embedded_vectors = []
 
-async def embed_with_progress(texts: List[str]) -> List[List[float]]:
+async def embed_with_progress(
+    texts_to_embed: List[str],
+    batch_size_arg: int,
+    delay_arg: float
+) -> List[List[float]]:
     all_embeddings = []
     async with httpx.AsyncClient(timeout=60.0) as client:
-        for i in tqdm(range(0, len(texts), batch_size), desc="Embedding", unit="chunk"):
-            batch = texts[i:i + batch_size]
+        for i in tqdm(range(0, len(texts_to_embed), batch_size_arg), desc="Embedding", unit="batch"):
+            batch = texts_to_embed[i:i + batch_size_arg]
             try:
-                body = {"model": model_name, "input": batch}
+                body = {"model": model_name, "input": batch} # model_name can still be global here
                 headers = {
-                    "Authorization": f"Bearer {api_token}",
+                    "Authorization": f"Bearer {api_token}", # api_token can still be global here
                     "Content-Type": "application/json"
                 }
-                resp = await client.post(endpoint, json=body, headers=headers)
+                resp = await client.post(endpoint, json=body, headers=headers) # endpoint can still be global here
                 resp.raise_for_status()
                 results = resp.json()
                 all_embeddings.extend([r["embedding"] for r in results["data"]])
             except Exception as e:
-                print(f"❌ Error embedding batch {i // batch_size}: {e}")
-            await asyncio.sleep(delay_between_batches)
+                print(f"❌ Error embedding batch {i // batch_size_arg}: {e}")
+            await asyncio.sleep(delay_arg)
     return all_embeddings
 
-
-embedded_vectors = asyncio.run(embed_with_progress(texts))
+embedded_vectors = asyncio.run(embed_with_progress(texts, batch_size, delay_between_batches))
 
 # Clean up existing DB
 if os.path.exists(db_name):
