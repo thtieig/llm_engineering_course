@@ -1,0 +1,15 @@
+# Core dependencies
+python-dotenv
+openai
+gradio
+requests
+
+# File processing libraries
+pandas
+openpyxl
+python-docx
+PyPDF2
+chardet
+
+# Security
+bleach
