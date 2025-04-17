@@ -7,6 +7,7 @@ import numpy as np
 import requests
 from typing import List
 from dotenv import load_dotenv
+from tqdm import tqdm  # Progress bar
 
 from langchain_core.embeddings import Embeddings
 from langchain_core.documents import Document
@@ -34,7 +35,8 @@ endpoint = "https://openai.inference.de-txl.ionos.com/v1/embeddings"
 api_token = os.getenv('IONOS_API_KEY')
 chunk_size = 1000
 chunk_overlap = 200
-
+batch_size = 150
+delay_between_batches = 0.1
 
 # Load all Markdown files from the docs folder
 def load_documents():
@@ -82,8 +84,6 @@ class IONOSEmbeddings(Embeddings):
         return [item['embedding'] for item in result['data']]
 
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
-        batch_size = 10
-
         async def run_batches():
             async with httpx.AsyncClient(timeout=60.0) as client:
                 results = []
@@ -113,33 +113,66 @@ print(f"Total number of chunks: {len(chunks)}")
 print(f"Document types found: {set(doc.metadata['doc_type'] for doc in documents)}")
 
 
-# Step 2: Filter chunks that are too large
+# Step 2: Filter chunks that are too large (no progress bar here)
 valid_chunks = []
 skipped_count = 0
+
 for chunk in chunks:
     num_tokens = count_tokens(chunk.page_content)
     if num_tokens > MAX_TOKENS:
-        print(f"⚠️ Skipping chunk with {num_tokens} tokens (limit is {MAX_TOKENS})")
         skipped_count += 1
+        print(f"⚠️ Skipping chunk with {num_tokens} tokens (limit is {MAX_TOKENS})")
     else:
         valid_chunks.append(chunk)
 
 print(f"✔️ Using {len(valid_chunks)} valid chunks (skipped {skipped_count})")
 
 
-# Step 3: Embed and store in Chroma
-embeddings = IONOSEmbeddings(api_token, model_name, delay_between_batches=1.5)
+# Step 3: Embed and store in Chroma (with progress bar)
+embeddings = IONOSEmbeddings(api_token, model_name, delay_between_batches=delay_between_batches)
 
-# Delete old vector DB if it exists
+texts = [chunk.page_content for chunk in valid_chunks]
+metadatas = [chunk.metadata for chunk in valid_chunks]
+
+# Progress bar around embedding
+print("🔄 Embedding chunks...")
+embedded_vectors = []
+
+async def embed_with_progress(texts: List[str]) -> List[List[float]]:
+    all_embeddings = []
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        for i in tqdm(range(0, len(texts), batch_size), desc="Embedding", unit="chunk"):
+            batch = texts[i:i + batch_size]
+            try:
+                body = {"model": model_name, "input": batch}
+                headers = {
+                    "Authorization": f"Bearer {api_token}",
+                    "Content-Type": "application/json"
+                }
+                resp = await client.post(endpoint, json=body, headers=headers)
+                resp.raise_for_status()
+                results = resp.json()
+                all_embeddings.extend([r["embedding"] for r in results["data"]])
+            except Exception as e:
+                print(f"❌ Error embedding batch {i // batch_size}: {e}")
+            await asyncio.sleep(delay_between_batches)
+    return all_embeddings
+
+
+embedded_vectors = asyncio.run(embed_with_progress(texts))
+
+# Clean up existing DB
 if os.path.exists(db_name):
     Chroma(persist_directory=db_name, embedding_function=embeddings).delete_collection()
 
-# Create and persist new vectorstore
+# Build the vectorstore manually
+print("📦 Creating vectorstore...")
 vectorstore = Chroma.from_documents(
-    documents=valid_chunks,
+    documents=valid_chunks,  # These already have metadata and text
     embedding=embeddings,
-    persist_directory=db_name
+    persist_directory=db_name,
 )
 
 print(f"✅ Vectorstore created with {vectorstore._collection.count()} documents")
+
 
