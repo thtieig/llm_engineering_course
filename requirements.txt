@@ -5,6 +5,7 @@ httpx
 langchain
 langchain-chroma
 langchain-community
+langchain-openai
 numpy
 openai
 plotly
@@ -12,4 +13,3 @@ requests
 scikit-learn
 tqdm
 tiktoken
-seaborn
