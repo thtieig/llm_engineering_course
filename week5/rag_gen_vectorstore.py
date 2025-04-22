@@ -3,14 +3,11 @@ import os
 import glob
 import asyncio
 import httpx
-import numpy as np
-import requests
 from typing import List
 from dotenv import load_dotenv
 from tqdm import tqdm  # Progress bar
 
 from langchain_core.embeddings import Embeddings
-from langchain_core.documents import Document
 from langchain_community.document_loaders import DirectoryLoader, TextLoader
 from langchain_text_splitters import CharacterTextSplitter
 from langchain_chroma import Chroma

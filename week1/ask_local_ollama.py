@@ -3,7 +3,6 @@
 # This script requires Ollama (https://ollama.com/) installed, with llama3.2 dowloaded
 # Command <ollama pull llama3.2> might be required
 
-import requests
 from openai import OpenAI
 
 # Load environment variables

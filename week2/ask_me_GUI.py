@@ -4,8 +4,6 @@ Web interface with Gradio
 """
 
 import os
-import requests
-from typing import List
 from dotenv import load_dotenv
 from openai import OpenAI
 import gradio as gr

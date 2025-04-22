@@ -49,6 +49,9 @@ This repository is organized by week, corresponding to the modules of the Udemy 
     python ask_question.py
     ```
 
+*NOTE: the file `generate_requirements.py` is a tool that I've been using to maintain up to date the file `requirements.txt`. It's completely outside the scopa of this exercise* 
+
+
 ## Contributing
 
 As this is a personal learning repository, direct contributions are not expected. However, feel free to use the code and adapt it for your own projects.
