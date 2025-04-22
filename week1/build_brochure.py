@@ -3,7 +3,6 @@ import os
 import requests
 import json
 import argparse
-from typing import List
 from dotenv import load_dotenv
 from bs4 import BeautifulSoup
 from openai import OpenAI
