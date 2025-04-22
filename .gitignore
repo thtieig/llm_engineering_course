@@ -50,6 +50,7 @@ Thumbs.db
 
 # Extras
 .env
+.venv
 tmp*
 test*
 .gradio
