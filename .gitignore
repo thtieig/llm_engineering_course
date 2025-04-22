@@ -50,6 +50,10 @@ Thumbs.db
 
 # Extras
 .env
+.venv
 tmp*
 test*
 .gradio
+ionos*
+*_db
+knowledge-base

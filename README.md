@@ -27,8 +27,10 @@ This repository is organized by week, corresponding to the modules of the Udemy 
 3.  Install dependencies (if applicable):
 
     ```bash
-    pip install -r week1/requirements.txt # or the week you want to run
+    pip install -r requirements.txt 
     ```
+
+    Make sure to navigate to the directory where your `requirements.txt` file is located before running this command.  
 
 4.  Set up environment variables (if applicable):
 
