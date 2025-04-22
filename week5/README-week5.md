@@ -3,5 +3,7 @@
 This directory contains the scripts and materials developed during the fifth week of the "LLM Engineering: Master AI and Large Language Models" course. This week focused on mastering Retrieval-Augmented Generation (RAG) and building an AI knowledge-worker using RAG.
 
 ## Contents
-- [`scrape_ionos_doc.py`](./scrape_ionos_doc.py): Script that scrapes IONOS Cloud Product User Guides and generates consolidated Markdown files per product. It also packages the resulting documentation into a zip archive.
-- [`rag_sample.py`](./rag_sample.py): Script that demonstrates the use of Retrieval-Augmented Generation (RAG) for building an AI knowledge-worker. It loads documents from the `ionos_docs` directory, splits them into chunks, embeds the chunks using the IONOS endpoint, and stores the embeddings in a Chroma vectorstore.
+* [`scrape_ionos_doc.py`](./scrape_ionos_doc.py): Scrapes IONOS Cloud Product User Guides - not fully tested - used to generate sample documentation for this exercise.
+* [`rag_gen_vectorstore.py`](./rag_gen_vectorstore.py): Generates a Chroma vector store from IONOS product documents (destroy and re-create the db at each launch).
+* [`rag_details_vectorstore.py`](./rag_details_vectorstore.py): Visualises the Chroma vector store content using t-SNE for 2D and 3D plotting.
+* [`rag_chat.py`](./rag_chat.py): Runs a Gradio chat application using the IONOS LLM and local Chroma vector store.
