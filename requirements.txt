@@ -1,5 +1,4 @@
 IPython
-ast
 beautifulsoup4
 gradio
 httpx
@@ -17,5 +16,6 @@ python-dotenv
 requests
 rich
 scikit-learn
+setuptools
 tiktoken
 tqdm
