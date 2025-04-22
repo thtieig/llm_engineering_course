@@ -1,14 +1,10 @@
 import os
 import numpy as np
-from langchain_core.embeddings import Embeddings
-from langchain_core.documents import Document
-from langchain_community.document_loaders import DirectoryLoader, TextLoader
-from langchain_text_splitters import CharacterTextSplitter
 from langchain_chroma import Chroma
-from dotenv import load_dotenv
 import plotly.graph_objects as go
+import plotly.express as px
 from sklearn.manifold import TSNE
-import seaborn as sns
+
 
 # Load the vector store
 db_name = "ionos_products_vector_db"  # Make sure this matches the db_name in rag_gen_vectorstore.py
@@ -32,13 +28,6 @@ doc_types = [metadata['doc_type'] for metadata in metadatas]
 # Get unique doc_types
 unique_doc_types = list(set(doc_types))
 
-# Create a dictionary to map doc_types to colors
-palette = sns.color_palette('husl', len(unique_doc_types))
-colors_dict = {t: palette[i] for i, t in enumerate(unique_doc_types)}
-
-# Create a list of colors
-colors = [colors_dict[t] for t in doc_types]
-
 # We humans find it easier to visalize things in 2D!
 # Reduce the dimensionality of the vectors to 2D using t-SNE
 # (t-distributed stochastic neighbor embedding)
@@ -48,24 +37,38 @@ reduced_vectors = tsne.fit_transform(vectors)
 # Create the 2D scatter plot
 fig = go.Figure()
 
+# Define the palette outside the loop
+palette = px.colors.qualitative.Plotly # Or try px.colors.qualitative.G10, px.colors.qualitative.T10, etc.
+
 for i, doc_type in enumerate(unique_doc_types):
     mask = np.array([t == doc_type for t in doc_types])
+    # Select colour from the palette, cycling if needed
+    marker_color = palette[i % len(palette)]
     fig.add_trace(go.Scatter(
         x=reduced_vectors[mask, 0],
         y=reduced_vectors[mask, 1],
         mode='markers',
         name=doc_type,
-        marker=dict(size=5, color=palette[i], opacity=0.8),
+        # Use the selected colour
+        marker=dict(size=5, color=marker_color, opacity=0.8),
         text=[f"Type: {t}<br>Text: {d[:100]}..." for t, d in zip(np.array(doc_types)[mask], np.array(documents)[mask])],
         hoverinfo='text'
     ))
 
+
+# Construct the information string first
+info_text = f"There are {count:,} vectors with {dimensions:,} dimensions in the vector store"
+
 fig.update_layout(
-    title='2D Chroma Vector Store Visualization',
-    scene=dict(xaxis_title='x',yaxis_title='y'),
-    width=800,
-    height=600,
-    margin=dict(r=20, b=10, l=10, t=40)
+    # Add the info_text to the title, using <br> for a line break
+    title=f'2D Chroma Vector Store Visualization<br>{info_text}',
+    # scene is not applicable for 2D plots, let's use xaxis/yaxis directly
+    xaxis_title='t-SNE Dimension 1',
+    yaxis_title='t-SNE Dimension 2',
+    width=1600,
+    height=1200,
+    margin=dict(r=20, b=10, l=10, t=60)
 )
+
 
 fig.show()
